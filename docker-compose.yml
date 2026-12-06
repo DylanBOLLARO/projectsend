@@ -1,0 +1,35 @@
+services:
+    projectsend:
+        image: lscr.io/linuxserver/projectsend:latest
+        container_name: projectsend
+        environment:
+            - PUID=1000
+            - PGID=1000
+            - TZ=Etc/UTC
+        volumes:
+            - ./config:/config
+            - ./projectsend_data:/data
+        expose:
+            - 80
+        restart: unless-stopped
+    database:
+        container_name: projectsend-database
+        image: "mariadb:10.11"
+        restart: unless-stopped
+        env_file:
+            - .env
+        expose:
+            - 3306
+        volumes:
+            - ./mariadb_data:/data
+    cloudflare:
+        container_name: projectsend-cloudflare
+        image: cloudflare/cloudflared:latest
+        command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+        restart: unless-stopped
+        environment:
+            - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+
+volumes:
+    mariadb_data:
+    projectsend_data:

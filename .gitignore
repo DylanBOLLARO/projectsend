@@ -1,0 +1,12 @@
+# Secrets
+.env
+
+# Données persistantes des conteneurs
+config/
+projectsend_data/
+mariadb_data/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
