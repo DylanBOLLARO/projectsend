@@ -1,6 +1,6 @@
 services:
     projectsend:
-        image: lscr.io/linuxserver/projectsend:latest
+        image: projectsend/projectsend:2.10
         container_name: projectsend
         environment:
             - PUID=1000
