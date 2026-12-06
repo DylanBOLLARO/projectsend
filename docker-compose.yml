@@ -1,27 +1,6 @@
+name: projectsend
+
 services:
-    projectsend:
-        image: projectsend/projectsend:2.10
-        container_name: projectsend
-        environment:
-            - PUID=1000
-            - PGID=1000
-            - TZ=Etc/UTC
-        volumes:
-            - ./config:/config
-            - ./projectsend_data:/data
-        expose:
-            - 80
-        restart: unless-stopped
-    database:
-        container_name: projectsend-database
-        image: "mariadb:10.11"
-        restart: unless-stopped
-        env_file:
-            - .env
-        expose:
-            - 3306
-        volumes:
-            - ./mariadb_data:/data
     cloudflare:
         container_name: projectsend-cloudflare
         image: cloudflare/cloudflared:latest
@@ -29,7 +8,67 @@ services:
         restart: unless-stopped
         environment:
             - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    app:
+        image: projectsend/projectsend:2.2
+        restart: unless-stopped
+        expose:
+            - 80
+        environment:
+            APP_URL: ${APP_URL}
+            APP_ENV: production
+            APP_DEBUG: "false"
+
+            DB_HOST: db
+            DB_DATABASE: projectsend
+            DB_USERNAME: projectsend
+            DB_PASSWORD: ${DB_PASSWORD}
+
+            REDIS_HOST: redis
+            CACHE_STORE: redis
+            SESSION_DRIVER: redis
+            QUEUE_CONNECTION: redis
+
+            # Required whenever anything sits between your visitors and this
+            # container — including the reverse proxy you should be running.
+            TRUSTED_PROXIES: "*"
+
+            # Optional: uncomment these — with a password of your own — to create
+            # the first administrator unattended and skip the setup screen. Left
+            # commented, the setup screen creates it instead. Ignored once any
+            # user exists.
+            # ADMIN_NAME: Administrator
+            # ADMIN_EMAIL: admin@example.com
+            # ADMIN_PASSWORD: change-me-admin
+        volumes:
+            # Every uploaded file lives here, along with the generated APP_KEY.
+            - storage:/var/www/html/storage
+        depends_on:
+            db:
+                condition: service_healthy
+
+    db:
+        image: mysql:8.4
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: projectsend
+            MYSQL_USER: projectsend
+            MYSQL_PASSWORD: ${DB_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+        volumes:
+            - db-data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        volumes:
+            - redis-data:/data
 
 volumes:
-    mariadb_data:
-    projectsend_data:
+    storage:
+    db-data:
+    redis-data:
